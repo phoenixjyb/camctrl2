@@ -1,0 +1,31 @@
+version: '3'
+
+services:
+  mediamtx:
+    image: bluenviron/mediamtx:latest
+    container_name: mediamtx
+    restart: unless-stopped
+    ports:
+      - "8554:8554" # RTSP
+      - "8888:8888" # HTTP API and WebRTC
+      - "8889:8889" # RTMP
+      - "8890:8890/udp" # SRT
+    volumes:
+      - ./config/mediamtx.yml:/mediamtx.yml
+    environment:
+      - MTX_PROTOCOLS=tcp
+    network_mode: host # For better performance
+
+  livekit:
+    image: livekit/livekit-server:latest
+    container_name: livekit
+    restart: unless-stopped
+    ports:
+      - "7880:7880" # HTTP API
+      - "7881:7881" # WebRTC
+      - "7882:7882/udp" # WebRTC
+    volumes:
+      - ./config/livekit.yaml:/livekit.yaml
+    command: --config /livekit.yaml
+    # Uncomment when ready to use LiveKit:
+    # network_mode: host

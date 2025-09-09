@@ -1,0 +1,31 @@
+port: 7880
+bind_addresses:
+  - 0.0.0.0
+
+rtc:
+  port_range_start: 50000
+  port_range_end: 50100
+  use_external_ip: false
+
+room:
+  # Enable/disable features
+  enable_remote_unmute: false
+  
+  # Maximum number of participants per room
+  max_participants: 10
+  
+  # Video settings
+  video_codecs: [h264, vp8, av1]
+  
+redis:
+  address: ''
+
+logging:
+  json: false
+  level: info
+
+keys:
+  # API Key - used for management via REST API
+  APIXYZ123: apikeySecret
+  # Client authentication key - for client access
+  CLIEXYZ123: secretKey

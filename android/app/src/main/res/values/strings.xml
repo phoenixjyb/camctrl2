@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CamCtrl</string>
+    <string name="camera_permission_required">Camera permission is required to use this app</string>
+    <string name="audio_permission_required">Audio permission is required for recording</string>
+    <string name="zoom">Zoom</string>
+    <string name="ae_lock">AE Lock</string>
+    <string name="awb_lock">AWB Lock</string>
+    <string name="switch_camera">Switch Camera</string>
+    <string name="not_connected">Not Connected</string>
+    <string name="connected">Connected</string>
+    <string name="control_server_started">Control server started on port %d</string>
+    <string name="camera_opened">Camera opened</string>
+    <string name="camera_error">Camera error occurred</string>
+</resources>

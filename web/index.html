@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Camera Control Interface</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f7;
+            color: #333;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .video-container {
+            width: 100%;
+            background-color: #000;
+            position: relative;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        #videoStream {
+            width: 100%;
+            display: block;
+        }
+        .controls {
+            background-color: #fff;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .control-group {
+            margin-bottom: 15px;
+        }
+        .control-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .control-label {
+            width: 120px;
+            font-weight: 500;
+        }
+        .slider-container {
+            flex-grow: 1;
+            display: flex;
+            align-items: center;
+        }
+        input[type="range"] {
+            flex-grow: 1;
+            margin-right: 10px;
+        }
+        .value-display {
+            width: 50px;
+            text-align: right;
+        }
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        button {
+            background-color: #0071e3;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        button:hover {
+            background-color: #0077ed;
+        }
+        button:active {
+            background-color: #005bbf;
+        }
+        .button-secondary {
+            background-color: #e1e1e1;
+            color: #333;
+        }
+        .button-secondary:hover {
+            background-color: #d1d1d1;
+        }
+        .telemetry {
+            margin-top: 20px;
+            background-color: #fff;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .telemetry-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 10px;
+        }
+        .telemetry-item {
+            padding: 10px;
+            background-color: #f5f5f7;
+            border-radius: 4px;
+        }
+        .telemetry-label {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 4px;
+        }
+        .telemetry-value {
+            font-weight: 500;
+        }
+        .status {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        .status-connected {
+            background-color: #34c759;
+            color: white;
+        }
+        .status-disconnected {
+            background-color: #ff3b30;
+            color: white;
+        }
+        .preset-selector {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+        .preset-btn {
+            padding: 6px 12px;
+            border: 1px solid #ccc;
+            background-color: #fff;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .preset-btn.active {
+            background-color: #0071e3;
+            color: white;
+            border-color: #0071e3;
+        }
+        .preset-btn:hover {
+            border-color: #0071e3;
+        }
+        .capabilities {
+            background-color: #fff;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .capabilities-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 10px;
+        }
+        .capability-item {
+            padding: 8px;
+            background-color: #f5f5f7;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Camera Control Interface</h1>
+            <div id="connectionStatus" class="status status-disconnected">Disconnected</div>
+        </div>
+        
+        <div class="video-container">
+            <video id="videoStream" autoplay playsinline muted></video>
+        </div>
+        
+        <div class="capabilities" id="capabilitiesSection" style="display: none;">
+            <h3>Device Capabilities</h3>
+            <div class="capabilities-grid" id="capabilitiesGrid">
+            </div>
+        </div>
+        
+        <div class="controls">
+            <div class="control-group">
+                <h3>Preset Selection</h3>
+                <div class="preset-selector" id="presetSelector">
+                    <!-- Presets will be populated dynamically -->
+                </div>
+            </div>
+            
+            <div class="control-group">
+                <h3>Streaming Controls</h3>
+                <div class="button-group">
+                    <button id="startStreamBtn">Start Stream</button>
+                    <button id="stopStreamBtn" class="button-secondary" disabled>Stop Stream</button>
+                    <button id="getCapabilitiesBtn" class="button-secondary">Get Capabilities</button>
+                </div>
+            </div>
+            
+            <div class="control-group">
+                <h3>Camera Controls</h3>
+                
+                <div class="control-row">
+                    <div class="control-label">Zoom</div>
+                    <div class="slider-container">
+                        <input type="range" id="zoomSlider" min="1" max="4" step="0.1" value="1">
+                        <div class="value-display" id="zoomValue">1.0×</div>
+                    </div>
+                </div>
+                
+                <div class="control-row">
+                    <div class="control-label">AE Lock</div>
+                    <input type="checkbox" id="aeLockToggle">
+                </div>
+                
+                <div class="control-row">
+                    <div class="control-label">AWB Lock</div>
+                    <input type="checkbox" id="awbLockToggle">
+                </div>
+            </div>
+            
+            <div class="button-group">
+                <button id="switchCameraBtn">Switch Camera</button>
+                <button id="recordBtn" class="button-secondary">Start Recording</button>
+            </div>
+        </div>
+        
+        <div class="telemetry">
+            <h3>Camera Telemetry</h3>
+            <div class="telemetry-grid">
+                <div class="telemetry-item">
+                    <div class="telemetry-label">AF State</div>
+                    <div class="telemetry-value" id="afState">Unknown</div>
+                </div>
+                <div class="telemetry-item">
+                    <div class="telemetry-label">AE State</div>
+                    <div class="telemetry-value" id="aeState">Unknown</div>
+                </div>
+                <div class="telemetry-item">
+                    <div class="telemetry-label">ISO</div>
+                    <div class="telemetry-value" id="isoValue">---</div>
+                </div>
+                <div class="telemetry-item">
+                    <div class="telemetry-label">Exposure Time</div>
+                    <div class="telemetry-value" id="exposureValue">---</div>
+                </div>
+                <div class="telemetry-item">
+                    <div class="telemetry-label">Zoom Ratio</div>
+                    <div class="telemetry-value" id="zoomRatio">1.00×</div>
+                </div>
+                <div class="telemetry-item">
+                    <div class="telemetry-label">FPS</div>
+                    <div class="telemetry-value" id="fpsValue">---</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // WebSocket connection parameters
+        const deviceAddress = prompt("Enter Android device IP address:", "192.168.0.1") || "192.168.0.1";
+        const wsPort = 8080;
+        
+        // WebSocket connections
+        let controlSocket;
+        let previewSocket;
+        
+        // UI Elements
+        const connectionStatus = document.getElementById('connectionStatus');
+        const videoStream = document.getElementById('videoStream');
+        const zoomSlider = document.getElementById('zoomSlider');
+        const zoomValue = document.getElementById('zoomValue');
+        const aeLockToggle = document.getElementById('aeLockToggle');
+        const awbLockToggle = document.getElementById('awbLockToggle');
+        const switchCameraBtn = document.getElementById('switchCameraBtn');
+        const recordBtn = document.getElementById('recordBtn');
+        const startStreamBtn = document.getElementById('startStreamBtn');
+        const stopStreamBtn = document.getElementById('stopStreamBtn');
+        const getCapabilitiesBtn = document.getElementById('getCapabilitiesBtn');
+        const presetSelector = document.getElementById('presetSelector');
+        const capabilitiesSection = document.getElementById('capabilitiesSection');
+        const capabilitiesGrid = document.getElementById('capabilitiesGrid');
+        
+        // Telemetry elements
+        const afState = document.getElementById('afState');
+        const aeState = document.getElementById('aeState');
+        const isoValue = document.getElementById('isoValue');
+        const exposureValue = document.getElementById('exposureValue');
+        const zoomRatio = document.getElementById('zoomRatio');
+        const fpsValue = document.getElementById('fpsValue');
+        
+        // Application state
+        let isRecording = false;
+        let isStreaming = false;
+        let deviceCapabilities = null;
+        let availablePresets = [];
+        let currentPreset = null;
+        
+        // MediaSource for H.264 video streaming
+        let mediaSource;
+        let sourceBuffer;
+        let videoQueue = [];
+        
+        // Connect to WebSocket servers
+        function connectWebSockets() {
+            connectControlSocket();
+            connectPreviewSocket();
+        }
+        
+        // Connect to control WebSocket
+        function connectControlSocket() {
+            controlSocket = new WebSocket(`ws://${deviceAddress}:${wsPort}/control`);
+            
+            controlSocket.onopen = () => {
+                console.log('Control WebSocket connected');
+                updateConnectionStatus(true);
+                // Get device capabilities on connection
+                sendControlMessage({ t: 'getCaps' });
+            };
+            
+            controlSocket.onclose = () => {
+                console.log('Control WebSocket closed');
+                updateConnectionStatus(false);
+                // Try to reconnect after a delay
+                setTimeout(connectControlSocket, 3000);
+            };
+            
+            controlSocket.onerror = (error) => {
+                console.error('Control WebSocket error:', error);
+            };
+            
+            controlSocket.onmessage = (event) => {
+                try {
+                    const message = JSON.parse(event.data);
+                    handleControlMessage(message);
+                } catch (e) {
+                    console.error('Error parsing control message:', e);
+                }
+            };
+        }
+        
+        // Connect to preview WebSocket
+        function connectPreviewSocket() {
+            previewSocket = new WebSocket(`ws://${deviceAddress}:${wsPort}/preview`);
+            previewSocket.binaryType = 'arraybuffer';
+            
+            previewSocket.onopen = () => {
+                console.log('Preview WebSocket connected');
+                setupVideoPlayer();
+            };
+            
+            previewSocket.onclose = () => {
+                console.log('Preview WebSocket closed');
+                // Try to reconnect after a delay
+                setTimeout(connectPreviewSocket, 3000);
+            };
+            
+            previewSocket.onerror = (error) => {
+                console.error('Preview WebSocket error:', error);
+            };
+            
+            previewSocket.onmessage = (event) => {
+                if (event.data instanceof ArrayBuffer) {
+                    handleH264Data(event.data);
+                }
+            };
+        }
+        
+        // Handle control messages from server
+        function handleControlMessage(message) {
+            console.log('Received control message:', message);
+            
+            switch (message.t) {
+                case 'caps':
+                    handleCapabilities(message);
+                    break;
+                case 'presets':
+                    handlePresets(message.presets);
+                    break;
+                case 'telemetry':
+                    updateTelemetry(message);
+                    break;
+                case 'state':
+                    handleStateChange(message);
+                    break;
+                case 'error':
+                    console.error('Server error:', message.msg);
+                    alert(`Error: ${message.msg}`);
+                    break;
+                default:
+                    console.log('Unknown message type:', message.t);
+            }
+        }
+        
+        // Handle device capabilities
+        function handleCapabilities(message) {
+            deviceCapabilities = message;
+            displayCapabilities(message);
+            
+            // Request available presets
+            sendControlMessage({ t: 'getPresets' });
+        }
+        
+        // Handle available presets
+        function handlePresets(presets) {
+            availablePresets = presets;
+            displayPresets(presets);
+        }
+        
+        // Handle state changes
+        function handleStateChange(message) {
+            const state = message.state;
+            isStreaming = (state === 'STREAMING');
+            
+            // Update streaming button states
+            startStreamBtn.disabled = isStreaming;
+            stopStreamBtn.disabled = !isStreaming;
+        }
+        
+        // Display device capabilities
+        function displayCapabilities(caps) {
+            capabilitiesSection.style.display = 'block';
+            capabilitiesGrid.innerHTML = '';
+            
+            const capItems = [
+                { label: 'Hardware Level', value: caps.hwLevel || 'Unknown' },
+                { label: 'Available Cameras', value: caps.cameras ? caps.cameras.length : 'Unknown' },
+                { label: 'Has Optical Zoom', value: caps.hasOpticalZoom ? 'Yes' : 'No' },
+                { label: 'Has OIS', value: caps.hasOIS ? 'Yes' : 'No' },
+                { label: 'Max Zoom', value: caps.maxZoom ? `${caps.maxZoom}×` : 'Unknown' },
+                { label: 'Supports RAW', value: caps.supportsRAW ? 'Yes' : 'No' }
+            ];
+            
+            capItems.forEach(item => {
+                const capItem = document.createElement('div');
+                capItem.className = 'capability-item';
+                capItem.innerHTML = `<strong>${item.label}:</strong> ${item.value}`;
+                capabilitiesGrid.appendChild(capItem);
+            });
+        }
+        
+        // Display available presets
+        function displayPresets(presets) {
+            presetSelector.innerHTML = '';
+            
+            presets.forEach(preset => {
+                const btn = document.createElement('button');
+                btn.className = 'preset-btn';
+                btn.textContent = preset.name;
+                btn.onclick = () => selectPreset(preset);
+                presetSelector.appendChild(btn);
+            });
+        }
+        
+        // Select a preset
+        function selectPreset(preset) {
+            // Update UI
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            currentPreset = preset;
+            
+            // Send preset selection to server
+            sendControlMessage({
+                t: 'setPreset',
+                preset: preset.name
+            });
+        }
+        
+        // Setup video player with MediaSource Extensions
+        function setupVideoPlayer() {
+            if (!window.MediaSource) {
+                console.error('MediaSource not supported');
+                return;
+            }
+            
+            mediaSource = new MediaSource();
+            videoStream.src = URL.createObjectURL(mediaSource);
+            
+            mediaSource.addEventListener('sourceopen', () => {
+                console.log('MediaSource opened');
+                try {
+                    sourceBuffer = mediaSource.addSourceBuffer('video/mp4; codecs="avc1.42E01E"');
+                    sourceBuffer.addEventListener('updateend', processVideoQueue);
+                } catch (e) {
+                    console.error('Error creating SourceBuffer:', e);
+                }
+            });
+            
+            mediaSource.addEventListener('error', (e) => {
+                console.error('MediaSource error:', e);
+            });
+        }
+        
+        // Handle H.264 data from preview WebSocket
+        function handleH264Data(data) {
+            if (!sourceBuffer || sourceBuffer.updating) {
+                videoQueue.push(data);
+                return;
+            }
+            
+            try {
+                sourceBuffer.appendBuffer(data);
+            } catch (e) {
+                console.error('Error appending video data:', e);
+                videoQueue.push(data);
+            }
+        }
+        
+        // Process queued video data
+        function processVideoQueue() {
+            if (videoQueue.length > 0 && !sourceBuffer.updating) {
+                const data = videoQueue.shift();
+                try {
+                    sourceBuffer.appendBuffer(data);
+                } catch (e) {
+                    console.error('Error processing video queue:', e);
+                }
+            }
+        }
+        
+        // Update connection status UI
+        function updateConnectionStatus(isConnected) {
+            connectionStatus.textContent = isConnected ? 'Connected' : 'Disconnected';
+            connectionStatus.className = isConnected 
+                ? 'status status-connected' 
+                : 'status status-disconnected';
+        }
+        
+        // Update telemetry display
+        function updateTelemetry(telemetry) {
+            // AF State mapping
+            const afStateMap = {
+                0: 'Inactive',
+                1: 'Passive Search',
+                2: 'Passive Focused',
+                3: 'Active Search',
+                4: 'Focused Locked',
+                5: 'Not Focused Locked',
+                6: 'Passive Scan'
+            };
+            
+            // AE State mapping
+            const aeStateMap = {
+                0: 'Inactive',
+                1: 'Searching',
+                2: 'Converged',
+                3: 'Locked',
+                4: 'Flash Required',
+                5: 'Precapture'
+            };
+            
+            // Update telemetry UI
+            afState.textContent = telemetry.af !== undefined ? 
+                (afStateMap[telemetry.af] || `State ${telemetry.af}`) : 'Unknown';
+                
+            aeState.textContent = telemetry.ae !== undefined ? 
+                (aeStateMap[telemetry.ae] || `State ${telemetry.ae}`) : 'Unknown';
+                
+            isoValue.textContent = telemetry.iso !== undefined ? 
+                `${telemetry.iso}` : '---';
+                
+            exposureValue.textContent = telemetry.expNs !== undefined ? 
+                `${(telemetry.expNs / 1000000).toFixed(1)}ms` : '---';
+                
+            zoomRatio.textContent = telemetry.zoom !== undefined ? 
+                `${telemetry.zoom.toFixed(2)}×` : '1.00×';
+                
+            fpsValue.textContent = telemetry.fps !== undefined ? 
+                `${telemetry.fps}` : '---';
+        }
+        
+        // Send control message to server
+        function sendControlMessage(message) {
+            if (controlSocket && controlSocket.readyState === WebSocket.OPEN) {
+                controlSocket.send(JSON.stringify(message));
+                console.log('Sent control message:', message);
+            } else {
+                console.warn('Control socket not connected');
+            }
+        }
+        
+        // Event Listeners
+        startStreamBtn.addEventListener('click', () => {
+            sendControlMessage({ t: 'startStream' });
+        });
+        
+        stopStreamBtn.addEventListener('click', () => {
+            sendControlMessage({ t: 'stopStream' });
+        });
+        
+        getCapabilitiesBtn.addEventListener('click', () => {
+            sendControlMessage({ t: 'getCaps' });
+        });
+        
+        zoomSlider.addEventListener('input', () => {
+            const value = parseFloat(zoomSlider.value);
+            zoomValue.textContent = `${value.toFixed(1)}×`;
+            sendControlMessage({
+                t: 'setZoom',
+                zoom: value
+            });
+        });
+        
+        aeLockToggle.addEventListener('change', () => {
+            sendControlMessage({
+                t: 'setAeLock',
+                lock: aeLockToggle.checked
+            });
+        });
+        
+        awbLockToggle.addEventListener('change', () => {
+            sendControlMessage({
+                t: 'setAwbLock',
+                lock: awbLockToggle.checked
+            });
+        });
+        
+        switchCameraBtn.addEventListener('click', () => {
+            sendControlMessage({
+                t: 'switchCamera'
+            });
+        });
+        
+        recordBtn.addEventListener('click', () => {
+            isRecording = !isRecording;
+            recordBtn.textContent = isRecording ? 'Stop Recording' : 'Start Recording';
+            recordBtn.className = isRecording ? 'button-secondary' : '';
+            
+            sendControlMessage({
+                t: isRecording ? 'startRecord' : 'stopRecord',
+                fileName: isRecording ? 'recording_' + Date.now() : undefined
+            });
+        });
+        
+        // Initialize the connection
+        connectWebSockets();
+    </script>
+</body>
+</html>

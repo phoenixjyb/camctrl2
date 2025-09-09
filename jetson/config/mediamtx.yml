@@ -1,0 +1,43 @@
+###############################################
+# MediaMTX Configuration
+
+# Path settings
+paths:
+  all: # These settings are applied to all paths
+    readUser: camctrl
+    readPass: camctrl123
+    # Allow publishing
+    publishUser: camctrl
+    publishPass: camctrl123
+    
+    # HLS Output Configuration (optional)
+    hlsSegmentCount: 7
+    
+    # RTMP Output Configuration (optional)
+    rtmpDisable: false
+
+    # WebRTC - Enable to view through browser
+    webrtcDisable: false
+
+# RTSP server settings
+rtsp:
+  protocols: [tcp, udp] # Use TCP for reliability, UDP for low latency
+  
+# RTMP server settings (usually for OBS)
+rtmp:
+  enabled: yes
+
+# HLS server settings (for web browser playback)
+hls:
+  enabled: yes
+  
+# WebRTC server settings (for web browser playback)
+webrtc:
+  enabled: yes
+
+# Log settings
+logLevel: info
+
+# API server settings
+api:
+  enable: yes
